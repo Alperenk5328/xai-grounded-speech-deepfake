@@ -107,10 +107,10 @@ for folder_path in folder_paths:
                 # 存储文件名和概率(Tensor转numpy)
                 results[split].append((file, probs.cpu().numpy()[0]))
 
-                cnt += 1
-                if cnt > 30:  # 仅用于测试，正式跑请注释掉
-                    break
-        if cnt > 30: break
+                # cnt += 1
+                # if cnt > 30:  # 仅用于测试，正式跑请注释掉
+                #     break
+        # if cnt > 30: break
 
 
 # ================================

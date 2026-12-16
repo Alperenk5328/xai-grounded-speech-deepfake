@@ -6,7 +6,7 @@ from tqdm import tqdm  # 进度条库
 
 # === 1. 配置路径 ===
 # change here for different ssl feature
-INPUT_ROOT = "./XAI_Image/{wav2vec}/eval"
+INPUT_ROOT = "./XAI_Image/wav2vec/eval"
 
 OUTPUT_ROOT = "./XAI_text/wav2vec/eval"
 
