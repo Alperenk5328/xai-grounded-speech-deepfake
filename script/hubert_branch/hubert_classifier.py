@@ -30,7 +30,10 @@ class SSLBackboneWrapper(nn.Module):
         super().__init__()
         from transformers import AutoModel
         self.model_name = model_name
-        self.encoder = AutoModel.from_pretrained(model_name)
+        try:
+            self.encoder = AutoModel.from_pretrained(model_name, use_kernels=False)
+        except TypeError:
+            self.encoder = AutoModel.from_pretrained(model_name)
         self.hidden_size: int = int(self.encoder.config.hidden_size)
         self.num_layers: int = int(self.encoder.config.num_hidden_layers)
         self.selected_layer = min(max(1, selected_layer), self.num_layers)
@@ -135,7 +138,7 @@ class AttentiveStatisticsPooling(nn.Module):
     def forward(
         self, h: torch.Tensor, frame_mask: Optional[torch.Tensor] = None, return_weights: bool = False
     ):
-        scores = self.attn(h).squeeze(-1)  # [B, T]
+        scores = self.attn(h).squeeze(-1).float()  # [B, T] (fp32: avoids fp16 overflow under autocast)
         if frame_mask is not None:
             scores = scores.masked_fill(~frame_mask, -1e9)
         alpha = F.softmax(scores, dim=-1).unsqueeze(-1)  # [B, T, 1]

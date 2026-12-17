@@ -46,7 +46,10 @@ class _FoundationAntiSpoofWrapper(nn.Module):
     def __init__(self, model_name: str = "DavidCombei/wavLM-base-Deepfake_V2") -> None:
         super().__init__()
         self.model_name = model_name
-        self.model = AutoModelForAudioClassification.from_pretrained(model_name)
+        try:
+            self.model = AutoModelForAudioClassification.from_pretrained(model_name, use_kernels=False)
+        except TypeError:
+            self.model = AutoModelForAudioClassification.from_pretrained(model_name)
 
     def forward(self, input_values: torch.Tensor) -> torch.Tensor:
         return self.model(input_values).logits
@@ -246,6 +249,7 @@ def main() -> None:
     parser.add_argument("--ssl_metadata_json", type=str, required=True)
     parser.add_argument("--compute_missing_xai", action="store_true", help="Compute Foundation IG/Saliency/LIME & OpenSMILE SHAP on the fly if missing")
     parser.add_argument("--max_samples", type=int, default=None)
+    parser.add_argument("--only_with_reference", action="store_true", help="Keep only utterances that have a res/ reference explanation (for Stage 2/3 training)")
     parser.add_argument("--output_jsonl", type=str, default=None)
     args = parser.parse_args()
 
@@ -257,6 +261,8 @@ def main() -> None:
         cfg.database_root, args.split, require_audio_exists=True, max_samples=None, seed=cfg.seed
     )
     records = [r for r in all_records if r.utt_id in ssl_meta_map]
+    if args.only_with_reference:
+        records = [r for r in records if load_reference_explanation(cfg.res_root, args.split, r.utt_id)]
     if args.max_samples is not None and len(records) > args.max_samples:
         # Prioritize spoof samples that also have VAD intervals for rich XAI evaluation, plus bonafide samples
         spoofs = [r for r in records if r.label == 0]
